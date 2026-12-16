@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steam年度回顾解析&生成长图</title>
+    <style>
+        body{max-width:720px;margin:10px auto;padding:10px;font-family:system-ui;}
+        textarea,input{width:100%;box-sizing:border-box;font-size:16px;padding:8px;}
+        button{padding:10px 16px;font-size:16px;margin:4px 0;}
+        #previewImg{max-width:100%;border:1px solid #ccc;margin:10px 0;}
+    </style>
+</head>
+<body>
+<h2>🎮 Steam年度回顾分享工具</h2>
+<p>粘贴你的 s.team 分享链接，解析后可以生成手机分享长图</p>
+<input type="text" id="linkInput" placeholder="粘贴分享链接">
+<br>
+<button onclick="fetchJson()">1.解析数据</button>
+<button onclick="genImage()">2.生成分享长图</button>
+<button onclick="downloadImg()">3.下载图片</button>
+
+<div>
+    <h4>JSON结果</h4>
+    <pre id="result" style="font-size:12px;white-space:pre-wrap;max-height:300px;overflow:auto;"></pre>
+</div>
+
+<div>
+    <h4>图片预览</h4>
+    <img id="previewImg" alt="生成的长图">
+</div>
+
+<script>
+let lastLink = "";
+let imageBlob = null;
+
+async function fetchJson(){
+    const val = document.getElementById("linkInput").value.trim();
+    lastLink = val;
+    const resDom = document.getElementById("result");
+    resDom.innerText = "请求中...";
+    const api = `/api/replay?url=${encodeURIComponent(val)}`;
+    try{
+        const r = await fetch(api);
+        const j = await r.json();
+        resDom.innerText = JSON.stringify(j,null,2);
+    }catch(e){
+        resDom.innerText = "错误："+e;
+    }
+}
+
+async function genImage(){
+    const val = document.getElementById("linkInput").value.trim();
+    lastLink = val;
+    const imgDom = document.getElementById("previewImg");
+    imgDom.src = "";
+    imageBlob = null;
+    const api = `/api/generate_image?url=${encodeURIComponent(val)}`;
+    try{
+        const r = await fetch(api);
+        if(!r.ok){
+            const err = await r.json();
+            alert("生成失败："+err.detail);
+            return;
+        }
+        imageBlob = await r.blob();
+        const objUrl = URL.createObjectURL(imageBlob);
+        imgDom.src = objUrl;
+    }catch(err){
+        alert("生成图片失败 "+err);
+    }
+}
+
+function downloadImg(){
+    if(!imageBlob){
+        alert("请先生成图片");
+        return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(imageBlob);
+    a.download = "steam回顾.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+</script>
+</body>
+</html>
